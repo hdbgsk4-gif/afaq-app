@@ -1,0 +1,47 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Icons
+        run: |
+          pip install pillow
+          mkdir -p assets
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open('logo.jpg').convert('RGB')
+          def make(name, w):
+              c = Image.new('RGB', (1024, 1024), (255, 255, 255))
+              r = im.resize((w, int(w * im.height / im.width)))
+              c.paste(r, ((1024 - w) // 2, (1024 - r.height) // 2))
+              c.save('assets/' + name)
+          make('icon-only.png', 940)
+          make('icon-foreground.png', 620)
+          Image.new('RGB', (1024, 1024), (255, 255, 255)).save('assets/icon-background.png')
+          PY
+      - name: Build
+        run: |
+          mkdir www && cp index.html www/
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/filesystem@7 @capacitor/share@7
+          npx cap init "Afaq Hadramout" com.afaq.hadramout --web-dir=www
+          npx cap add android
+          npx @capacitor/assets generate --android
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afaq-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
