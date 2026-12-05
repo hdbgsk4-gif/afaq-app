@@ -19,7 +19,7 @@ jobs:
         run: |
           mkdir www && cp index.html www/
           npm init -y
-          npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share
+          npm i --legacy-peer-deps @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share
           npx cap init "Afaq Hadramout" com.afaq.hadramout --web-dir=www
           npx cap add android
           npx cap sync android
